@@ -223,7 +223,6 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         ),
       ),
     );
-    );
   }
 
   Widget _buildTextField(TextEditingController controller, String label, ThemeData theme, bool isDark) {
