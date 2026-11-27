@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +6,7 @@ import '../constants/app_roles.dart';
 import '../../features/auth/providers/auth_provider.dart';
 
 import '../../features/auth/presentation/customer_login_page.dart';
+import '../../features/auth/presentation/customer_register_page.dart';
 import '../../features/auth/presentation/staff_login_page.dart';
 import '../../features/customer/presentation/home_page.dart';
 import '../../features/customer/presentation/booking_page.dart';
@@ -21,15 +21,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(userRoleProvider);
       final isLoggedIn = !authState.isLoading && authState.role != null;
-      final isLoginRoute = state.matchedLocation == '/login' || state.matchedLocation == '/staff-login';
+      final isAuthRoute = state.matchedLocation == '/login' ||
+          state.matchedLocation == '/staff-login' ||
+          state.matchedLocation == '/register';
 
       if (authState.isLoading) return null;
 
-      if (!isLoggedIn && !isLoginRoute) return '/login';
+      if (!isLoggedIn && !isAuthRoute) return '/login';
       
       if (isLoggedIn) {
-        // If they are on a login route, redirect to their home dashboard
-        if (isLoginRoute) {
+        // If they are on an auth route, redirect to their home dashboard
+        if (isAuthRoute) {
           switch (authState.role) {
             case AppRoles.admin:
               return '/admin';
@@ -82,6 +84,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/login',
         name: RouteNames.login,
         builder: (context, state) => const CustomerLoginPage(title: 'Customer Login'),
+      ),
+      GoRoute(
+        path: '/register',
+        name: RouteNames.register,
+        builder: (context, state) => const CustomerRegisterPage(title: 'Customer Register'),
       ),
       GoRoute(
         path: '/staff-login',

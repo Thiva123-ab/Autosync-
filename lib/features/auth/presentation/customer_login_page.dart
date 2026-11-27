@@ -7,7 +7,7 @@ import '../../../core/routing/route_names.dart';
 
 class CustomerLoginPage extends StatefulWidget {
   final String title;
-  const CustomerLoginPage({Key? key, required this.title}) : super(key: key);
+  const CustomerLoginPage({super.key, required this.title});
 
   @override
   State<CustomerLoginPage> createState() => _CustomerLoginPageState();
@@ -187,7 +187,30 @@ class _CustomerLoginPageState extends State<CustomerLoginPage> {
                             ),
                           ).animate().fade(delay: 600.ms).slideY(begin: 0.2),
                           
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                "Don't have an account? ",
+                                style: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+                              ),
+                              GestureDetector(
+                                onTap: () => context.pushNamed(RouteNames.register),
+                                child: const Text(
+                                  'Sign Up',
+                                  style: TextStyle(
+                                    color: Color(0xFF00C6FF),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ).animate().fade(delay: 650.ms),
+
+                          const SizedBox(height: 12),
                           TextButton(
                             onPressed: () => context.pushNamed(RouteNames.staffLogin),
                             style: TextButton.styleFrom(
