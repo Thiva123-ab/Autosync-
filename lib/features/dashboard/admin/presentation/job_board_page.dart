@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'dart:ui';
 import '../../shared/job_repository.dart';
 import '../../../../core/models/job_model.dart';
+import 'theme/admin_design_tokens.dart';
+import 'widgets/empty_bookings_state.dart';
+import 'widgets/skeleton_loaders.dart';
+import 'widgets/status_chip.dart';
 
 final adminAllActiveJobsProvider = StreamProvider.autoDispose<List<JobModel>>((ref) {
   return ref.watch(jobRepositoryProvider).getAllActiveJobs();
@@ -21,15 +24,15 @@ class JobBoardPage extends ConsumerWidget {
     return jobsAsyncValue.when(
       data: (jobs) {
         if (jobs.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.assignment_turned_in, size: 80, color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.2)),
-                const SizedBox(height: 16),
-                Text('No active jobs in the system.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 18)),
-              ],
-            ).animate().fade().scale(curve: Curves.easeOutBack),
+          return const Padding(
+            padding: EdgeInsets.all(AdminDesignTokens.spaceLg),
+            child: Center(
+              child: EmptySectionState(
+                icon: Icons.assignment_turned_in_rounded,
+                title: 'No active jobs',
+                subtitle: 'All service jobs are currently completed.',
+              ),
+            ),
           );
         }
 
@@ -38,24 +41,32 @@ class JobBoardPage extends ConsumerWidget {
         final inProgressJobs = jobs.where((j) => j.status == 'in_progress').toList();
 
         return ListView(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.fromLTRB(
+            AdminDesignTokens.spaceLg,
+            AdminDesignTokens.spaceMd,
+            AdminDesignTokens.spaceLg,
+            110,
+          ),
           children: [
             if (pendingJobs.isNotEmpty) ...[
-              Text('Queued Jobs', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
-              const SizedBox(height: 16),
-              ...pendingJobs.map((job) => _buildAdminJobCard(context, ref, job, Colors.redAccent, isDark, theme)),
-              const SizedBox(height: 24),
+              Text('Queued Jobs', style: AdminDesignTokens.sectionTitle(isDark)),
+              const SizedBox(height: AdminDesignTokens.spaceMd),
+              ...pendingJobs.map((job) => _buildAdminJobCard(context, ref, job, AdminDesignTokens.statusPending, isDark, theme)),
+              const SizedBox(height: AdminDesignTokens.spaceXl),
             ],
             if (inProgressJobs.isNotEmpty) ...[
-              Text('In Progress', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
-              const SizedBox(height: 16),
-              ...inProgressJobs.map((job) => _buildAdminJobCard(context, ref, job, Colors.orange, isDark, theme)),
+              Text('In Progress', style: AdminDesignTokens.sectionTitle(isDark)),
+              const SizedBox(height: AdminDesignTokens.spaceMd),
+              ...inProgressJobs.map((job) => _buildAdminJobCard(context, ref, job, AdminDesignTokens.statusInProgress, isDark, theme)),
             ],
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator(color: Color(0xFF00C6FF))),
-      error: (error, stack) => Center(child: Text('Error: $error', style: const TextStyle(color: Colors.redAccent))),
+      loading: () => ListView(
+        padding: const EdgeInsets.all(AdminDesignTokens.spaceLg),
+        children: List.generate(4, (_) => const BookingCardSkeleton()),
+      ),
+      error: (error, stack) => Center(child: Text('Error: $error', style: const TextStyle(color: AdminDesignTokens.statusCancelled))),
     );
   }
 
@@ -63,41 +74,30 @@ class JobBoardPage extends ConsumerWidget {
     final hasMechanic = job.assignedMechanicId != null && job.assignedMechanicId!.isNotEmpty;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AdminDesignTokens.spaceMd),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.05)),
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.6),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 10, offset: const Offset(0, 4))],
+        borderRadius: BorderRadius.circular(AdminDesignTokens.radiusCard),
+        border: Border.all(color: AdminDesignTokens.cardBorderColor(isDark)),
+        color: isDark ? AdminDesignTokens.darkCardColor : AdminDesignTokens.lightCardColor,
+        boxShadow: [BoxShadow(color: AdminDesignTokens.cardShadowColor(isDark), blurRadius: 14, offset: const Offset(0, 6))],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(AdminDesignTokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(job.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                      ),
-                      child: Text(job.status.toUpperCase(), style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+                Expanded(
+                  child: Text(job.title, style: AdminDesignTokens.cardTitle(isDark)),
                 ),
-                const SizedBox(height: 8),
-                Text(job.vehicleInfo, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.grey.shade700, fontSize: 14)),
+                const SizedBox(width: 8),
+                StatusChip(status: job.status),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(job.vehicleInfo, style: AdminDesignTokens.cardSubtitle(isDark)),
                 if (job.description != null && job.description!.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text('Notes: ${job.description}', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 13, fontStyle: FontStyle.italic)),
@@ -133,8 +133,6 @@ class JobBoardPage extends ConsumerWidget {
               ],
             ),
           ),
-        ),
-      ),
     ).animate().fade().slideY(begin: 0.1);
   }
 

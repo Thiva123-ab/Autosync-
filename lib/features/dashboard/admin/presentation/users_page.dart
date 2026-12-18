@@ -23,28 +23,32 @@ class _UsersPageState extends ConsumerState<UsersPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddUserDialog(context, ref, theme, isDark),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
-        icon: const Icon(Icons.person_add),
-        label: const Text('Add User', style: TextStyle(fontWeight: FontWeight.bold)),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 84),
+        child: FloatingActionButton.extended(
+          onPressed: () => _showAddUserDialog(context, ref, theme, isDark),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+          icon: const Icon(Icons.person_add),
+          label: const Text('Add User', style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 70), // Clear the AppBar
+          const SizedBox(height: 12),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('User Management', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+                Text('User Management', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 4),
-                Text('Manage roles and permissions for all users', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 14)),
+                Text('Manage roles and permissions for all users', style: TextStyle(color: isDark ? const Color(0xFF9CA3AF) : Colors.grey.shade600, fontSize: 13)),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           _buildSegmentedControl(theme, isDark),
           Expanded(
             child: usersAsync.when(

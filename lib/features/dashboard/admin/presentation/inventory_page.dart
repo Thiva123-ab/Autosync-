@@ -20,12 +20,15 @@ class InventoryPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent, // Uses parent's gradient
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddItemDialog(context, ref),
-        backgroundColor: const Color(0xFF00C6FF),
-        foregroundColor: Colors.black87,
-        icon: const Icon(Icons.add_box),
-        label: const Text('Add Part', style: TextStyle(fontWeight: FontWeight.bold)),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 84),
+        child: FloatingActionButton.extended(
+          onPressed: () => _showAddItemDialog(context, ref),
+          backgroundColor: const Color(0xFF22D3EE),
+          foregroundColor: const Color(0xFF0B1120),
+          icon: const Icon(Icons.add_box),
+          label: const Text('Add Part', style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
       ),
       body: inventoryAsync.when(
         data: (items) {
