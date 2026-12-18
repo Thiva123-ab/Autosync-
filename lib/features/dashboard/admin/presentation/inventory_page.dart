@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'dart:ui';
-import '../../shared/inventory_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/models/inventory_item_model.dart';
+import '../../shared/inventory_repository.dart';
+import 'theme/admin_design_tokens.dart';
+import 'widgets/empty_bookings_state.dart';
+import 'widgets/section_header.dart';
+import 'widgets/skeleton_loaders.dart';
 
 final inventoryListProvider = StreamProvider.autoDispose<List<InventoryItemModel>>((ref) {
   return ref.watch(inventoryRepositoryProvider).getInventoryStream();
@@ -15,169 +19,297 @@ class InventoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final inventoryAsync = ref.watch(inventoryListProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.transparent, // Uses parent's gradient
+      backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 84),
         child: FloatingActionButton.extended(
-          onPressed: () => _showAddItemDialog(context, ref),
-          backgroundColor: const Color(0xFF22D3EE),
+          onPressed: () => _showAddItemDialog(context, ref, isDark),
+          backgroundColor: AdminDesignTokens.primaryAccent,
           foregroundColor: const Color(0xFF0B1120),
-          icon: const Icon(Icons.add_box),
-          label: const Text('Add Part', style: TextStyle(fontWeight: FontWeight.bold)),
+          icon: const Icon(Icons.add_box_rounded),
+          label: const Text('Add Part', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
       ),
-      body: inventoryAsync.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.inventory_2_outlined, size: 80, color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.2)),
-                  const SizedBox(height: 16),
-                  Text('Inventory is empty.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 18)),
-                ],
-              ).animate().fade().scale(),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(20.0).copyWith(bottom: 100),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return _buildInventoryCard(context, ref, item, index, theme, isDark);
-            },
-          );
+      body: RefreshIndicator(
+        color: AdminDesignTokens.primaryAccent,
+        backgroundColor: isDark ? AdminDesignTokens.darkCardColor : Colors.white,
+        onRefresh: () async {
+          ref.invalidate(inventoryListProvider);
+          await Future<void>.delayed(const Duration(milliseconds: 400));
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: Color(0xFF00C6FF))),
-        error: (error, stack) => Center(child: Text('Error: $error', style: const TextStyle(color: Colors.redAccent))),
-      ),
-    );
-  }
+        child: inventoryAsync.when(
+          data: (items) {
+            if (items.isEmpty) {
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AdminDesignTokens.spaceLg,
+                  AdminDesignTokens.spaceXl,
+                  AdminDesignTokens.spaceLg,
+                  140,
+                ),
+                children: const [
+                  EmptySectionState(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'Inventory is empty',
+                    subtitle: 'Tap "Add Part" below to track spare parts & stock.',
+                  ),
+                ],
+              );
+            }
 
-  Widget _buildInventoryCard(BuildContext context, WidgetRef ref, InventoryItemModel item, int index, ThemeData theme, bool isDark) {
-    final isLow = item.isLowStock;
-    final cardColor = isLow ? Colors.redAccent.withValues(alpha: 0.1) : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.6));
-    final borderColor = isLow ? Colors.redAccent.withValues(alpha: 0.5) : (isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.05));
+            final lowStockCount = items.where((i) => i.isLowStock).length;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-        color: cardColor,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AdminDesignTokens.spaceLg,
+                AdminDesignTokens.spaceMd,
+                AdminDesignTokens.spaceLg,
+                140,
+              ),
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Text(item.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+                    const Expanded(
+                      child: SectionHeader(
+                        title: 'Parts Inventory',
+                        icon: Icons.inventory_2_rounded,
+                      ),
                     ),
-                    if (isLow)
+                    if (lowStockCount > 0)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.redAccent),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 14),
-                            SizedBox(width: 4),
-                            Text('LOW STOCK', style: TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ).animate(onPlay: (controller) => controller.repeat(reverse: true))
-                       .scale(begin: const Offset(1.0, 1.0), end: const Offset(1.1, 1.1), duration: 1.seconds, curve: Curves.easeInOut),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('Supplier: ${item.supplierInfo}', style: TextStyle(color: Colors.grey.shade400, fontSize: 14)),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('IN STOCK', style: TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold)),
-                        Text(
-                          '${item.quantity}',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: isLow ? Colors.redAccent : const Color(0xFF00E676),
+                          color: AdminDesignTokens.statusCancelled.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(AdminDesignTokens.radiusPill),
+                          border: Border.all(
+                            color: AdminDesignTokens.statusCancelled.withValues(alpha: 0.4),
                           ),
                         ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        _buildQtyButton(
-                          icon: Icons.remove,
-                          color: Colors.orangeAccent,
-                          isDark: isDark,
-                          onPressed: () {
-                            if (item.quantity > 0) {
-                              ref.read(inventoryRepositoryProvider).updateQuantity(item.id, item.quantity - 1);
-                            }
-                          },
+                        child: Text(
+                          '$lowStockCount LOW STOCK',
+                          style: AdminDesignTokens.statusChipText(AdminDesignTokens.statusCancelled),
                         ),
-                        const SizedBox(width: 12),
-                        _buildQtyButton(
-                          icon: Icons.add,
-                          color: const Color(0xFF00C6FF),
-                          isDark: isDark,
-                          onPressed: () {
-                            ref.read(inventoryRepositoryProvider).updateQuantity(item.id, item.quantity + 1);
-                          },
-                        ),
-                      ],
-                    )
+                      ),
                   ],
                 ),
+                const SizedBox(height: AdminDesignTokens.spaceMd),
+                ...items.asMap().entries.map(
+                      (entry) => _buildInventoryCard(context, ref, entry.value, entry.key, isDark),
+                    ),
               ],
+            );
+          },
+          loading: () => ListView(
+            padding: const EdgeInsets.all(AdminDesignTokens.spaceLg),
+            children: List.generate(4, (_) => const BookingCardSkeleton()),
+          ),
+          error: (error, _) => Center(
+            child: Text(
+              'Error: $error',
+              style: const TextStyle(color: AdminDesignTokens.statusCancelled),
             ),
           ),
         ),
       ),
-    ).animate().fade(delay: (50 * index).ms).slideY(begin: 0.1);
+    );
   }
 
-  Widget _buildQtyButton({required IconData icon, required Color color, required VoidCallback onPressed, required bool isDark}) {
+  Widget _buildInventoryCard(
+    BuildContext context,
+    WidgetRef ref,
+    InventoryItemModel item,
+    int index,
+    bool isDark,
+  ) {
+    final isLow = item.isLowStock;
+    final statusColor = isLow ? AdminDesignTokens.statusCancelled : AdminDesignTokens.statusCompleted;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AdminDesignTokens.spaceMd),
+      decoration: BoxDecoration(
+        color: isDark ? AdminDesignTokens.darkCardColor : AdminDesignTokens.lightCardColor,
+        borderRadius: BorderRadius.circular(AdminDesignTokens.radiusCard),
+        border: Border.all(
+          color: isLow
+              ? AdminDesignTokens.statusCancelled.withValues(alpha: 0.45)
+              : AdminDesignTokens.cardBorderColor(isDark),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AdminDesignTokens.cardShadowColor(isDark),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AdminDesignTokens.radiusCard),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 4, color: statusColor),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(AdminDesignTokens.spaceLg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(AdminDesignTokens.radiusIconTile),
+                              border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                            ),
+                            child: Icon(
+                              isLow ? Icons.warning_amber_rounded : Icons.build_circle_outlined,
+                              color: statusColor,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AdminDesignTokens.cardTitle(isDark),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Supplier: ${item.supplierInfo.isEmpty ? 'N/A' : item.supplierInfo}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AdminDesignTokens.cardSubtitle(isDark),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isLow) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: AdminDesignTokens.statusCancelled.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(AdminDesignTokens.radiusPill),
+                                border: Border.all(
+                                  color: AdminDesignTokens.statusCancelled.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                'LOW STOCK',
+                                style: AdminDesignTokens.statusChipText(AdminDesignTokens.statusCancelled),
+                              ),
+                            )
+                                .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                                .fade(begin: 0.7, end: 1.0, duration: 900.ms),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Divider(height: 1, color: AdminDesignTokens.cardBorderColor(isDark)),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'IN STOCK (MIN: ${item.minThreshold})',
+                                style: AdminDesignTokens.cardDate(isDark).copyWith(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${item.quantity}',
+                                style: AdminDesignTokens.statNumber(isDark).copyWith(
+                                  color: statusColor,
+                                  fontSize: 26,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              _buildQtyButton(
+                                icon: Icons.remove_rounded,
+                                color: AdminDesignTokens.statusInProgress,
+                                onPressed: () {
+                                  if (item.quantity > 0) {
+                                    ref
+                                        .read(inventoryRepositoryProvider)
+                                        .updateQuantity(item.id, item.quantity - 1);
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 10),
+                              _buildQtyButton(
+                                icon: Icons.add_rounded,
+                                color: AdminDesignTokens.primaryAccent,
+                                onPressed: () {
+                                  ref
+                                      .read(inventoryRepositoryProvider)
+                                      .updateQuantity(item.id, item.quantity + 1);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).animate().fade(delay: (index * 45).ms, duration: 300.ms).slideY(begin: 0.08, end: 0);
+  }
+
+  Widget _buildQtyButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
     return InkWell(
       onTap: onPressed,
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.15),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-          borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: AdminDesignTokens.minTouchTarget,
+          minHeight: AdminDesignTokens.minTouchTarget,
         ),
-        child: Icon(icon, color: color, size: 24),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
       ),
     );
   }
 
-  void _showAddItemDialog(BuildContext context, WidgetRef ref) {
+  void _showAddItemDialog(BuildContext context, WidgetRef ref, bool isDark) {
     final nameCtrl = TextEditingController();
     final qtyCtrl = TextEditingController(text: '0');
     final thresholdCtrl = TextEditingController(text: '5');
@@ -186,19 +318,20 @@ class InventoryPage extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        title: Text('Add Inventory Item', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        backgroundColor: isDark ? AdminDesignTokens.darkCardColor : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Add Inventory Item', style: AdminDesignTokens.sectionTitle(isDark)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildTextField(nameCtrl, 'Part Name (e.g. Brake Pads)', context: context),
+              _buildTextField(nameCtrl, 'Part Name (e.g. Brake Pads)', isDark: isDark),
               const SizedBox(height: 12),
-              _buildTextField(qtyCtrl, 'Initial Quantity', isNumber: true, context: context),
+              _buildTextField(qtyCtrl, 'Initial Quantity', isNumber: true, isDark: isDark),
               const SizedBox(height: 12),
-              _buildTextField(thresholdCtrl, 'Low Stock Alert Threshold', isNumber: true, context: context),
+              _buildTextField(thresholdCtrl, 'Low Stock Alert Threshold', isNumber: true, isDark: isDark),
               const SizedBox(height: 12),
-              _buildTextField(supplierCtrl, 'Supplier Info', context: context),
+              _buildTextField(supplierCtrl, 'Supplier Info', isDark: isDark),
             ],
           ),
         ),
@@ -221,7 +354,10 @@ class InventoryPage extends ConsumerWidget {
                 Navigator.pop(ctx);
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C6FF), foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AdminDesignTokens.primaryAccent,
+              foregroundColor: const Color(0xFF0B1120),
+            ),
             child: const Text('ADD'),
           ),
         ],
@@ -229,19 +365,27 @@ class InventoryPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildTextField(TextEditingController controller, String label, {bool isNumber = false, required BuildContext context}) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    
+  Widget _buildTextField(
+    TextEditingController controller,
+    String label, {
+    bool isNumber = false,
+    required bool isDark,
+  }) {
     return TextField(
       controller: controller,
       keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      style: TextStyle(color: theme.colorScheme.onSurface),
+      style: TextStyle(color: AdminDesignTokens.textPrimary(isDark)),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: isDark ? Colors.grey.shade500 : Colors.grey.shade600),
-        enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.2))),
-        focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: Color(0xFF00C6FF))),
+        labelStyle: TextStyle(color: AdminDesignTokens.textSecondary(isDark)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AdminDesignTokens.cardBorderColor(isDark)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AdminDesignTokens.primaryAccent),
+        ),
       ),
     );
   }

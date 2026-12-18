@@ -461,7 +461,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
     ];
 
     return SizedBox(
-      height: 126,
+      height: 136,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: stats.length,

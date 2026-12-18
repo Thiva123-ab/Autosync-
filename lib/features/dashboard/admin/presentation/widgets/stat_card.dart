@@ -61,7 +61,7 @@ class _StatCardState extends State<StatCard> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -91,14 +91,14 @@ class _StatCardState extends State<StatCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AdminDesignTokens.spaceMd),
+                const SizedBox(height: 10),
                 Text(
                   widget.value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AdminDesignTokens.statNumber(isDark),
                 ),
-                const SizedBox(height: AdminDesignTokens.spaceXs),
+                const SizedBox(height: 3),
                 Text(
                   widget.label,
                   maxLines: 1,
