@@ -174,14 +174,14 @@ class JobBoardPage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  job.title,
+                                  job.title.isEmpty ? 'General Service' : job.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AdminDesignTokens.cardTitle(isDark),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  job.vehicleInfo,
+                                  job.vehicleInfo.isEmpty ? 'Vehicle not specified' : job.vehicleInfo,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AdminDesignTokens.cardSubtitle(isDark),
@@ -266,18 +266,15 @@ class JobBoardPage extends ConsumerWidget {
                                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AdminDesignTokens.primaryAccent.withValues(alpha: 0.16),
-                                foregroundColor: isDark
-                                    ? AdminDesignTokens.primaryAccent
-                                    : AdminDesignTokens.secondaryAccent,
+                                backgroundColor: hasMechanic
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF6366F1),
+                                foregroundColor: Colors.white,
                                 elevation: 0,
-                                side: BorderSide(
-                                  color: AdminDesignTokens.primaryAccent.withValues(alpha: 0.4),
-                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
                               ),
                             ),
                           ),

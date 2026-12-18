@@ -112,14 +112,14 @@ class _BookingCardState extends State<BookingCard> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    widget.job.title,
+                                    widget.job.title.isEmpty ? 'General Service' : widget.job.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AdminDesignTokens.cardTitle(isDark),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    widget.job.vehicleInfo,
+                                    widget.job.vehicleInfo.isEmpty ? 'Vehicle not specified' : widget.job.vehicleInfo,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AdminDesignTokens.cardSubtitle(isDark),

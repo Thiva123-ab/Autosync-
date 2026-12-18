@@ -24,7 +24,7 @@ class InventoryPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 84),
+        padding: const EdgeInsets.only(bottom: 104),
         child: FloatingActionButton.extended(
           onPressed: () => _showAddItemDialog(context, ref, isDark),
           backgroundColor: AdminDesignTokens.primaryAccent,

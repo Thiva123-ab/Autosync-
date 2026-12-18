@@ -27,7 +27,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 84),
+        padding: const EdgeInsets.only(bottom: 104),
         child: FloatingActionButton.extended(
           onPressed: () => _showAddUserDialog(context, isDark),
           backgroundColor: AdminDesignTokens.primaryAccent,
