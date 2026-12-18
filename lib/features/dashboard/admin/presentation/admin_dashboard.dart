@@ -241,7 +241,11 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
           ),
         ),
       ),
-      drawer: const StaffDrawer(currentRole: 'Admin'),
+      drawer: StaffDrawer(
+        currentRole: 'Admin',
+        currentTabIndex: _currentIndex,
+        onSelectTab: (index) => setState(() => _currentIndex = index),
+      ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
