@@ -21,6 +21,7 @@ class JobBoardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final jobsAsyncValue = ref.watch(adminAllActiveJobsProvider);
+    final usersAsyncValue = ref.watch(usersByIdProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return RefreshIndicator(
@@ -28,77 +29,94 @@ class JobBoardPage extends ConsumerWidget {
       backgroundColor: isDark ? AdminDesignTokens.darkCardColor : Colors.white,
       onRefresh: () async {
         ref.invalidate(adminAllActiveJobsProvider);
+        ref.invalidate(usersByIdProvider);
         await Future<void>.delayed(const Duration(milliseconds: 400));
       },
       child: jobsAsyncValue.when(
         data: (jobs) {
-          if (jobs.isEmpty) {
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AdminDesignTokens.spaceLg,
-                AdminDesignTokens.spaceXl,
-                AdminDesignTokens.spaceLg,
-                110,
-              ),
-              children: const [
-                EmptySectionState(
-                  icon: Icons.assignment_turned_in_rounded,
-                  title: 'No active jobs',
-                  subtitle: 'All service jobs are currently completed.',
+          return usersAsyncValue.when(
+            data: (usersById) {
+              if (jobs.isEmpty) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AdminDesignTokens.spaceLg,
+                    AdminDesignTokens.spaceXl,
+                    AdminDesignTokens.spaceLg,
+                    110,
+                  ),
+                  children: const [
+                    EmptySectionState(
+                      icon: Icons.assignment_turned_in_rounded,
+                      title: 'No active jobs',
+                      subtitle: 'All service jobs are currently completed.',
+                    ),
+                  ],
+                );
+              }
+
+              final pendingJobs = jobs.where((j) => j.status.toLowerCase() == 'pending').toList();
+              final inProgressJobs = jobs.where((j) => j.status.toLowerCase() == 'in_progress').toList();
+
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AdminDesignTokens.spaceLg,
+                  AdminDesignTokens.spaceMd,
+                  AdminDesignTokens.spaceLg,
+                  110,
                 ),
-              ],
-            );
-          }
-
-          final pendingJobs = jobs.where((j) => j.status.toLowerCase() == 'pending').toList();
-          final inProgressJobs = jobs.where((j) => j.status.toLowerCase() == 'in_progress').toList();
-
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AdminDesignTokens.spaceLg,
-              AdminDesignTokens.spaceMd,
-              AdminDesignTokens.spaceLg,
-              110,
+                children: [
+                  if (pendingJobs.isNotEmpty) ...[
+                    SectionHeader(
+                      title: 'Queued Jobs (${pendingJobs.length})',
+                      icon: Icons.schedule_rounded,
+                    ).animate().fade(duration: 250.ms),
+                    const SizedBox(height: AdminDesignTokens.spaceMd),
+                    ...pendingJobs.asMap().entries.map(
+                          (entry) => _buildAdminJobCard(
+                            context,
+                            ref,
+                            entry.value,
+                            entry.key,
+                            AdminDesignTokens.statusPending,
+                            isDark,
+                            usersById,
+                          ),
+                        ),
+                    const SizedBox(height: AdminDesignTokens.spaceXl),
+                  ],
+                  if (inProgressJobs.isNotEmpty) ...[
+                    SectionHeader(
+                      title: 'In Progress (${inProgressJobs.length})',
+                      icon: Icons.autorenew_rounded,
+                    ).animate().fade(duration: 250.ms),
+                    const SizedBox(height: AdminDesignTokens.spaceMd),
+                    ...inProgressJobs.asMap().entries.map(
+                          (entry) => _buildAdminJobCard(
+                            context,
+                            ref,
+                            entry.value,
+                            entry.key,
+                            AdminDesignTokens.statusInProgress,
+                            isDark,
+                            usersById,
+                          ),
+                        ),
+                  ],
+                ],
+              );
+            },
+            loading: () => ListView(
+              padding: const EdgeInsets.all(AdminDesignTokens.spaceLg),
+              children: List.generate(4, (_) => const BookingCardSkeleton()),
             ),
-            children: [
-              if (pendingJobs.isNotEmpty) ...[
-                SectionHeader(
-                  title: 'Queued Jobs (${pendingJobs.length})',
-                  icon: Icons.schedule_rounded,
-                ).animate().fade(duration: 250.ms),
-                const SizedBox(height: AdminDesignTokens.spaceMd),
-                ...pendingJobs.asMap().entries.map(
-                      (entry) => _buildAdminJobCard(
-                        context,
-                        ref,
-                        entry.value,
-                        entry.key,
-                        AdminDesignTokens.statusPending,
-                        isDark,
-                      ),
-                    ),
-                const SizedBox(height: AdminDesignTokens.spaceXl),
-              ],
-              if (inProgressJobs.isNotEmpty) ...[
-                SectionHeader(
-                  title: 'In Progress (${inProgressJobs.length})',
-                  icon: Icons.autorenew_rounded,
-                ).animate().fade(duration: 250.ms),
-                const SizedBox(height: AdminDesignTokens.spaceMd),
-                ...inProgressJobs.asMap().entries.map(
-                      (entry) => _buildAdminJobCard(
-                        context,
-                        ref,
-                        entry.value,
-                        entry.key,
-                        AdminDesignTokens.statusInProgress,
-                        isDark,
-                      ),
-                    ),
-              ],
-            ],
+            error: (error, _) => Center(
+              child: Text(
+                'Error: $error',
+                style: const TextStyle(color: AdminDesignTokens.statusCancelled),
+              ),
+            ),
           );
         },
         loading: () => ListView(
@@ -122,8 +140,20 @@ class JobBoardPage extends ConsumerWidget {
     int index,
     Color statusColor,
     bool isDark,
+    Map<String, Map<String, dynamic>> usersById,
   ) {
-    final hasMechanic = job.assignedMechanicId != null && job.assignedMechanicId!.isNotEmpty;
+    final assignedId = job.assignedMechanicId?.trim() ?? '';
+    final assignedUser = assignedId.isEmpty ? null : usersById[assignedId];
+    final hasMechanic = assignedUser != null;
+    final assignedName = JobRepository.displayNameForUser(assignedUser);
+    final assignmentLabel = hasMechanic
+        ? assignedName
+        : (assignedId.isNotEmpty ? 'Mechanic not in database' : 'Unassigned');
+    final assignmentColor = hasMechanic
+        ? AdminDesignTokens.statusCompleted
+        : (assignedId.isNotEmpty
+            ? AdminDesignTokens.statusCancelled
+            : AdminDesignTokens.statusInProgress);
     final serviceIcon = AdminDesignTokens.iconForService(job.title);
     final formattedDate = DateFormat('MMM d, h:mm a').format(job.scheduledTime);
 
@@ -230,20 +260,16 @@ class JobBoardPage extends ConsumerWidget {
                                 Icon(
                                   hasMechanic ? Icons.engineering_rounded : Icons.person_add_alt_1_rounded,
                                   size: 16,
-                                  color: hasMechanic
-                                      ? AdminDesignTokens.statusCompleted
-                                      : AdminDesignTokens.statusInProgress,
+                                  color: assignmentColor,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    hasMechanic ? 'Mechanic Assigned' : 'Unassigned',
+                                    assignmentLabel,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: hasMechanic
-                                          ? AdminDesignTokens.statusCompleted
-                                          : AdminDesignTokens.statusInProgress,
+                                      color: assignmentColor,
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -323,9 +349,7 @@ class JobBoardPage extends ConsumerWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final m = mechanics[index];
-                      final name = m['name']?.toString().isNotEmpty == true
-                          ? m['name'].toString()
-                          : (m['email'] ?? 'Mechanic').toString();
+                      final name = JobRepository.displayNameForUser(m);
                       final email = (m['email'] ?? '').toString();
                       return ListTile(
                         shape: RoundedRectangleBorder(
@@ -339,15 +363,28 @@ class JobBoardPage extends ConsumerWidget {
                         title: Text(name, style: AdminDesignTokens.cardTitle(isDark).copyWith(fontSize: 15)),
                         subtitle: Text(email, style: AdminDesignTokens.cardDate(isDark)),
                         onTap: () async {
-                          await ref.read(jobRepositoryProvider).assignMechanicToJob(job.id, m['id']);
-                          if (!ctx.mounted) return;
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Assigned to $name'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
+                          try {
+                            await ref.read(jobRepositoryProvider).assignMechanicToJob(
+                                  job.id,
+                                  (m['id'] ?? '').toString(),
+                                );
+                            if (!ctx.mounted) return;
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Assigned to $name'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          } catch (e) {
+                            if (!ctx.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$e'.replaceAll('Exception: ', '')),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
                         },
                       );
                     },

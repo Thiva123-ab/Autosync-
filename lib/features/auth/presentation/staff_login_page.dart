@@ -45,12 +45,17 @@ class _StaffLoginPageState extends State<StaffLoginPage> {
         if (email.startsWith('mechanic@')) roleToSet = 'mechanic';
         if (email.startsWith('advisor@') || email.startsWith('service_advisor@')) roleToSet = 'service_advisor';
 
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).get();
         final updateData = <String, dynamic>{'email': email};
         if (roleToSet != null) {
           updateData['role'] = roleToSet;
         }
+        final existingName = (userDoc.data()?['name'] ?? '').toString().trim();
+        if (existingName.isEmpty) {
+          updateData['name'] = email.split('@').first;
+        }
 
-        // Ensure email and role are set in Firestore
+        // Ensure email, name, and role are set in Firestore
         await FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set(
           updateData, 
           SetOptions(merge: true)
@@ -75,6 +80,7 @@ class _StaffLoginPageState extends State<StaffLoginPage> {
             await FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
               'role': role,
               'email': email,
+              'name': email.split('@').first,
             });
             // After creating, they are logged in automatically.
           } on FirebaseAuthException catch (createError) {
@@ -103,9 +109,9 @@ class _StaffLoginPageState extends State<StaffLoginPage> {
   Future<void> _generateTestAccounts() async {
     setState(() { _isLoading = true; _errorMessage = 'Creating test accounts...'; });
     final accounts = [
-      {'email': 'admin@autosync.com', 'role': 'admin'},
-      {'email': 'mechanic@autosync.com', 'role': 'mechanic'},
-      {'email': 'advisor@autosync.com', 'role': 'service_advisor'},
+      {'email': 'admin@autosync.com', 'role': 'admin', 'name': 'admin'},
+      {'email': 'mechanic@autosync.com', 'role': 'mechanic', 'name': 'mechanic'},
+      {'email': 'advisor@autosync.com', 'role': 'service_advisor', 'name': 'advisor'},
     ];
     try {
       for (var acc in accounts) {

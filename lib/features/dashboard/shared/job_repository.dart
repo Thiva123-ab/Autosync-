@@ -6,6 +6,10 @@ final jobRepositoryProvider = Provider<JobRepository>((ref) {
   return JobRepository(FirebaseFirestore.instance);
 });
 
+final usersByIdProvider = StreamProvider.autoDispose<Map<String, Map<String, dynamic>>>((ref) {
+  return ref.watch(jobRepositoryProvider).watchUsersById();
+});
+
 class JobRepository {
   final FirebaseFirestore _firestore;
 
@@ -41,16 +45,59 @@ class JobRepository {
             snapshot.docs.map((doc) => JobModel.fromMap(doc.id, doc.data())).toList());
   }
 
+  Stream<Map<String, Map<String, dynamic>>> watchUsersById() {
+    return _firestore.collection('users').snapshots().map((snapshot) {
+      return {
+        for (final doc in snapshot.docs) doc.id: {'id': doc.id, ...doc.data()},
+      };
+    });
+  }
+
   Future<List<Map<String, dynamic>>> getAvailableMechanics() async {
     final snapshot = await _firestore.collection('users').where('role', isEqualTo: 'mechanic').get();
-    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+    return snapshot.docs
+        .where((doc) => doc.exists)
+        .map((doc) => {'id': doc.id, ...doc.data()})
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> requireMechanicInDatabase(String mechanicId) async {
+    if (mechanicId.trim().isEmpty) {
+      throw Exception('Select a mechanic from the database.');
+    }
+
+    final doc = await _firestore.collection('users').doc(mechanicId).get();
+    if (!doc.exists || doc.data() == null) {
+      throw Exception('This mechanic is not in the database.');
+    }
+
+    final data = doc.data()!;
+    final role = (data['role'] ?? '').toString().toLowerCase();
+    if (role != 'mechanic') {
+      throw Exception('Only mechanics saved in the database can be assigned.');
+    }
+
+    return {'id': doc.id, ...data};
   }
 
   Future<void> assignMechanicToJob(String jobId, String mechanicId) async {
+    await requireMechanicInDatabase(mechanicId);
     await _firestore.collection('jobs').doc(jobId).update({
       'assignedMechanicId': mechanicId,
       'status': 'pending', // Reset to pending if assigned
     });
+  }
+
+  static String displayNameForUser(Map<String, dynamic>? user) {
+    if (user == null) return '';
+    final name = (user['name'] ?? '').toString().trim();
+    if (name.isNotEmpty) return name;
+    final email = (user['email'] ?? '').toString().trim();
+    if (email.isNotEmpty) {
+      final prefix = email.split('@').first.trim();
+      return prefix.isNotEmpty ? prefix : email;
+    }
+    return 'Mechanic';
   }
 
   Future<void> createJob(JobModel job, String customerId) async {

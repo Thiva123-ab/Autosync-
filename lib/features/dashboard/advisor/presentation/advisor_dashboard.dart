@@ -233,12 +233,27 @@ class AdvisorJobCard extends ConsumerWidget {
                 itemCount: mechanics.length,
                 itemBuilder: (context, index) {
                   final mech = mechanics[index];
+                  final name = JobRepository.displayNameForUser(mech);
                   return ListTile(
                     leading: const CircleAvatar(backgroundColor: Colors.teal, child: Icon(Icons.person, color: Colors.white)),
-                    title: Text(mech['email'] ?? 'Unknown', style: const TextStyle(color: Colors.white)),
+                    title: Text(name, style: const TextStyle(color: Colors.white)),
+                    subtitle: Text(
+                      (mech['email'] ?? '').toString(),
+                      style: const TextStyle(color: Colors.white54),
+                    ),
                     onTap: () async {
-                      await ref.read(jobRepositoryProvider).assignMechanicToJob(job.id, mech['id']);
-                      if (context.mounted) Navigator.pop(context);
+                      try {
+                        await ref.read(jobRepositoryProvider).assignMechanicToJob(
+                              job.id,
+                              (mech['id'] ?? '').toString(),
+                            );
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('$e'.replaceAll('Exception: ', ''))),
+                        );
+                      }
                     },
                   );
                 },
@@ -294,6 +309,26 @@ class AdvisorJobCard extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(job.description!, style: const TextStyle(color: Colors.white54, fontSize: 13, fontStyle: FontStyle.italic)),
                 ],
+                const SizedBox(height: 12),
+                Builder(
+                  builder: (context) {
+                    final usersById = ref.watch(usersByIdProvider).value ?? {};
+                    final assignedId = job.assignedMechanicId?.trim() ?? '';
+                    final assigned = assignedId.isEmpty ? null : usersById[assignedId];
+                    final label = assigned != null
+                        ? 'Assigned: ${JobRepository.displayNameForUser(assigned)}'
+                        : (assignedId.isNotEmpty ? 'Mechanic not in database' : 'Unassigned');
+                    return Row(
+                      children: [
+                        const Icon(Icons.engineering_rounded, color: Colors.white54, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                        ),
+                      ],
+                    );
+                  },
+                ),
                 const SizedBox(height: 16),
                 Divider(color: Colors.white.withOpacity(0.1)),
                 const SizedBox(height: 8),
